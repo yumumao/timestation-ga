@@ -16,7 +16,8 @@ permissions:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    # Playwright is locked to 1.56.0; avoid untested future runner images.
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout

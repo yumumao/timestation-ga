@@ -8,7 +8,7 @@
 
 ## 构建环境
 
-- Node.js与npm；仓库工作流使用Node.js 20。
+- Node.js与npm；仓库工作流使用Node.js 20和Ubuntu 24.04，避免新版默认运行器与已锁定的Playwright不兼容。
 - Emscripten 3.1.54，并在当前终端加载其环境，确保能调用`emcc`。
 - Bash环境，用于运行`src/wasm/`下的两个构建脚本。Windows可在WSL等Bash环境内完成整套构建。
 
