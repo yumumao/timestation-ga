@@ -68,12 +68,12 @@ describe("Station settings", () => {
   });
 
   it("renders with defaults", () => {
-    expect(stationSettings.station).toBe("WWVB");
+    expect(stationSettings.station).toBe("BPC");
     expect(stationSettings.dut1).toBe(0);
     expect(stationSettings.jjyKhz).toBe(40);
     expect(arrowDropdown.open).toBe(false);
-    expect(collapseSetting.open).toBe(true);
-    expect(dut1Span.classList).not.toContain("hidden");
+    expect(collapseSetting.open).toBe(false);
+    expect(dut1Span.classList).toContain("hidden");
     expect(jjyKhzSpan.classList).toContain("hidden");
   });
 

@@ -1,3 +1,4 @@
+import { t } from "@shared/i18n";
 import { html } from "lit";
 import { customElement, query, state } from "lit/decorators.js";
 
@@ -116,7 +117,9 @@ export class LocaleSearchbox extends BaseElement {
   protected render() {
     return html`
       <div class="label-text mb-2 mr-2 flex">
-        <span class="grow font-semibold">Current locale:</span>
+        <span class="grow font-semibold"
+          >${t("Current locale:", "当前日期格式：")}</span
+        >
         <span class="font-medium">${this.locale}</span>
       </div>
 
@@ -124,7 +127,10 @@ export class LocaleSearchbox extends BaseElement {
         <input
           class="sm:placeholder:text-md input w-full border-0 font-semibold placeholder:text-sm focus-within:outline-none"
           type="search"
-          title="BCP47-like locale tag, native language/region name"
+          title=${t(
+            "BCP47-like locale tag, native language/region name",
+            "输入语言代码或语言、地区名称",
+          )}
           placeholder="en-US / 日本語 / Perú..."
           maxlength=${maxLocaleNameCodeUnits}
           @input=${this.#input}
@@ -136,7 +142,7 @@ export class LocaleSearchbox extends BaseElement {
         />
 
         <button class="btn join-item ms-0" @click=${this.#resetLocale}>
-          Reset
+          ${t("Reset", "重置")}
         </button>
       </div>
 

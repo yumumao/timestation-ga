@@ -1,3 +1,4 @@
+import { t } from "@shared/i18n";
 import { HTMLTemplateResult, html } from "lit";
 import { customElement, property, query } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
@@ -39,7 +40,7 @@ const kStationIcons: Record<Station, HTMLTemplateResult> = {
 @customElement("station-settings")
 export class StationSettings extends BaseElement {
   @property({ type: String, reflect: true })
-  accessor station: Station = "WWVB";
+  accessor station: Station = "BPC";
 
   @query("station-settings arrow-dropdown", true)
   private accessor arrowDropdown!: ArrowDropdown;
@@ -128,10 +129,12 @@ export class StationSettings extends BaseElement {
         classes="max-w-[14rem] min-[400px]:max-w-[19rem]"
         .content=${html`
           <h4 class="font-bold">DUT1</h4>
-          <span class="text-sm">
-            Leap second correction up to &pm;999 ms. Actual value depends on
-            Earth&rsquo;s rotation.
-          </span>
+          <span class="text-sm"
+            >${t(
+              "Leap second correction up to ±999 ms. Actual value depends on Earth’s rotation.",
+              "UT1与UTC的时间差修正，范围为±999毫秒，实际值取决于地球自转。",
+            )}</span
+          >
         `}
         grow
       ></info-dropdown>
@@ -163,7 +166,7 @@ export class StationSettings extends BaseElement {
 
   #makeJjyKhz() {
     return html`
-      <h4 class="grow font-semibold sm:text-lg">Frequency</h4>
+      <h4 class="grow font-semibold sm:text-lg">${t("Frequency", "频率")}</h4>
 
       <div class="join">
         ${knownJjyKhz.map(
@@ -213,7 +216,9 @@ export class StationSettings extends BaseElement {
     return html`
       <div class="flex flex-col">
         <div class="flex items-center">
-          <h3 class="grow text-lg font-bold sm:text-xl">Station</h3>
+          <h3 class="grow text-lg font-bold sm:text-xl">
+            ${t("Station", "授时电台")}
+          </h3>
           <arrow-dropdown
             classes="w-36 flex-nowrap after:shrink-0"
             .keydown=${this.#keydown}

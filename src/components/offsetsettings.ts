@@ -1,3 +1,4 @@
+import { t } from "@shared/i18n";
 import { html } from "lit";
 import { customElement, property, query } from "lit/decorators.js";
 
@@ -43,7 +44,8 @@ export class OffsetSettings extends BaseElement {
   #displayOffset() {
     const offset = this.#isRendered ? this.#unsavedOffset() : this.offset;
     const { negative, hh, mm, ss, ms } = decomposeOffset(offset);
-    if (hh === 0 && mm === 0 && ss === 0 && ms === 0) return "No offset";
+    if (hh === 0 && mm === 0 && ss === 0 && ms === 0)
+      return t("No offset", "无偏移");
 
     const sign = negative ? "&minus;" : "+";
     const hhText = `${hh}`.padStart(2, "0");
@@ -178,15 +180,18 @@ export class OffsetSettings extends BaseElement {
 
     return html`
       <div class="flex items-center">
-        <h3 class="text-lg font-bold sm:text-xl">Offset</h3>
+        <h3 class="text-lg font-bold sm:text-xl">${t("Offset", "时间偏移")}</h3>
 
         <info-dropdown
           class="grow"
           classes="max-w-[13rem] min-[460px]:max-w-[24rem]"
           .content=${html`
-            <h4 class="font-bold">Offset</h4>
+            <h4 class="font-bold">${t("Offset", "时间偏移")}</h4>
             <span class="text-sm">
-              Time offset up to &pm;1 day. Use to correct minor errors.
+              ${t(
+                "Time offset up to ±1 day. Use to correct minor errors.",
+                "可设置小于±1天的时间偏移，也可用于修正微小误差。",
+              )}
             </span>
           `}
           grow

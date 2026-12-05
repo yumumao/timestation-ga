@@ -28,6 +28,8 @@ describe("Advanced settings", () => {
     arrowDropdown = advancedSettings.querySelector("arrow-dropdown")!;
     summary = advancedSettings.querySelector("summary.dropdown-arrow")!;
     collapseSetting = advancedSettings.querySelector("collapse-setting")!;
+    // Child time-service settings read their initial value on construction.
+    FakeAppSettings.get.mockClear();
   });
 
   afterEach(() => {

@@ -1,4 +1,5 @@
 import { defaultLocale, supportedLocales } from "@shared/locales";
+import { isTimeServerUrl } from "@shared/timesource";
 
 const kSupportedLocales = new Set(supportedLocales);
 
@@ -19,6 +20,7 @@ const kAppSettings = [
   "audible",
   "noclip",
   "sync",
+  "timeServerUrl",
   "dark",
   "nanny",
   "advisory",
@@ -37,6 +39,7 @@ const kValidators: Record<AppSetting, (x: any) => boolean> = {
   audible: (x: any) => typeof x === "boolean",
   noclip: (x: any) => typeof x === "boolean",
   sync: (x: any) => typeof x === "boolean",
+  timeServerUrl: isTimeServerUrl,
   dark: (x: any) => typeof x === "boolean",
   nanny: (x: any) => typeof x === "boolean",
   advisory: (x: any) => typeof x === "boolean",
@@ -51,13 +54,14 @@ export type AppSettingType = {
   audible: boolean;
   noclip: boolean;
   sync: boolean;
+  timeServerUrl: string;
   dark: boolean;
   nanny: boolean;
   advisory: boolean;
 };
 
 export const defaultAppSettings: AppSettingType = {
-  station: "WWVB",
+  station: "BPC",
   locale: defaultLocale,
   jjyKhz: 40,
   offset: 0,
@@ -65,6 +69,7 @@ export const defaultAppSettings: AppSettingType = {
   audible: false,
   noclip: true,
   sync: true,
+  timeServerUrl: "",
   dark: window.matchMedia?.("(prefers-color-scheme: dark").matches ?? false,
   nanny: true,
   advisory: true,
@@ -76,7 +81,7 @@ function convertStoredValue<T extends AppSetting>(
 ): AppSettingType[T] | undefined {
   let converted: any;
   if (value != null) {
-    if (setting === "station" || setting === "locale") {
+    if (setting === "station" || setting === "locale" || setting === "timeServerUrl") {
       converted = value;
     } else if (
       ["audible", "noclip", "sync", "dark", "nanny", "advisory"].includes(

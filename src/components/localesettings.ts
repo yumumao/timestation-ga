@@ -1,3 +1,4 @@
+import { t } from "@shared/i18n";
 import { html } from "lit";
 import { customElement, property, query } from "lit/decorators.js";
 
@@ -56,21 +57,27 @@ export class LocaleSettings extends BaseElement {
   }
 
   protected render() {
-    const displayName = knownLocales[this.locale]?.[0] ?? "Unknown locale";
+    const displayName =
+      knownLocales[this.locale]?.[0] ?? t("Unknown locale", "未知日期格式");
 
     return html`
       <div class="flex flex-col">
         <div class="flex h-12 items-center">
-          <h3 class="text-lg font-bold sm:text-xl">Locale</h3>
+          <h3 class="text-lg font-bold sm:text-xl">
+            ${t("Locale", "日期格式")}
+          </h3>
 
           <info-dropdown
             class="grow"
             classes="max-w-[14rem] min-[440px]:max-w-max"
             .content=${html`
-              <h4 class="font-bold">Locale</h4>
-              <span class="text-sm">
-                Changes only how transmitted time is displayed.
-              </span>
+              <h4 class="font-bold">${t("Locale", "日期格式")}</h4>
+              <span class="text-sm"
+                >${t(
+                  "Changes only how transmitted time is displayed.",
+                  "只改变日期和时间的显示格式，不改变实际发送时间，也不切换界面语言。",
+                )}</span
+              >
             `}
             grow
           ></info-dropdown>

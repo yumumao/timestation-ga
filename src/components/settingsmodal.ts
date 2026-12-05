@@ -1,3 +1,4 @@
+import { t, setLanguage } from "@shared/i18n";
 import { html } from "lit";
 import { customElement, query } from "lit/decorators.js";
 
@@ -25,12 +26,24 @@ export class SettingsModal extends BaseElement {
     this.publish(SettingsReadyEvent, true);
   }
 
-  #clickSave() {
+  #clickSave(event: Event) {
+    const invalid = Array.from(this.querySelectorAll("input")).find(
+      (input) => !input.checkValidity(),
+    );
+    if (invalid) {
+      event.preventDefault();
+      // The invalid source may be inside the collapsed Advanced section.
+      const dropdown = invalid.closest("advanced-settings")?.querySelector("arrow-dropdown");
+      if (dropdown) dropdown.open = true;
+      requestAnimationFrame(() => invalid.reportValidity());
+      return;
+    }
     this.publish(SettingsEvent, "save");
   }
 
   #clickReset() {
     AppSettings.reset();
+    setLanguage("zh-CN");
   }
 
   protected render() {
@@ -41,7 +54,9 @@ export class SettingsModal extends BaseElement {
       >
         <div class="modal-box flex max-h-screen flex-col gap-4">
           <form class="mb-8 flex items-center" method="dialog">
-            <h3 class="grow text-xl font-bold sm:text-2xl">Settings</h3>
+            <h3 class="grow text-xl font-bold sm:text-2xl">
+              ${t("Settings", "设置")}
+            </h3>
 
             <!-- Invisible dummy button takes autofocus when modal is opened -->
             <button></button>
@@ -50,7 +65,7 @@ export class SettingsModal extends BaseElement {
               class="btn btn-ghost btn-sm hover:bg-transparent"
               @click=${this.#clickReset}
             >
-              Reset All
+              ${t("Reset All", "恢复默认")}
             </button>
           </form>
 
@@ -61,9 +76,9 @@ export class SettingsModal extends BaseElement {
 
           <form class="mt-8 flex items-center gap-4" method="dialog">
             <button class="btn ml-auto" @click=${this.#clickSave}>
-              Save Settings
+              ${t("Save Settings", "保存设置")}
             </button>
-            <button class="btn">Cancel</button>
+            <button class="btn">${t("Cancel", "取消")}</button>
           </form>
         </div>
       </dialog>

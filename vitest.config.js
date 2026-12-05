@@ -6,6 +6,7 @@ import { viteStaticCopy } from "vite-plugin-static-copy";
 
 export default defineConfig({
   test: {
+    setupFiles: ["./test/setup-language.ts"],
     browser: {
       provider: "playwright",
       enabled: true,
@@ -24,9 +25,7 @@ export default defineConfig({
       babelConfig: {
         babelrc: false,
         configFile: false,
-        presets: [
-          ["@babel/preset-typescript", { allowDeclareFields: true }],
-        ],
+        presets: [["@babel/preset-typescript", { allowDeclareFields: true }]],
         plugins: [
           ["@babel/plugin-proposal-decorators", { version: "2023-11" }],
         ],

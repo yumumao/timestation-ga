@@ -29,3 +29,15 @@ wasm/*
 
 # Temporary development files
 tmp/*
+
+# Local assistant history, credentials and machine-specific build artifacts
+.codex/
+.claude/
+.shared/
+.backups/
+.env
+.env.*
+!.env.example
+*.bak
+test/**/__screenshots__/
+vitest.deploy.config.js

@@ -1,70 +1,140 @@
-/* eslint-disable no-console */
-
 import EventBus from "@shared/eventbus";
-import { ServerOffsetEvent, ServerTimeReadyEvent } from "@shared/events";
+import AppSettings from "@shared/appsettings";
+import {
+  ServerOffsetEvent,
+  ServerTimeReadyEvent,
+  TimeSignalStateChangeEvent,
+  TimeSyncStatusEvent,
+} from "@shared/events";
 
 export type ServerOffsetEstimate = {
   serverOffset: number | undefined;
   finished: boolean;
 };
-
-export type ServerTimeParams = {
-  timeout: number;
-  precision: number;
+export type ServerTimeParams = { timeout: number; precision: number; url?: string };
+export const kServerTimePrecision = 100 as const;
+export const kServerTimeTimeout = 8000 as const;
+export type TimeSyncStatus = {
+  phase: "device" | "syncing" | "synced" | "pending" | "failed";
+  appliedOffset: number;
+  hasNetworkTime: boolean;
 };
 
-export const kServerTimePrecision = 100 as const;
-
-export const kServerTimeTimeout = 8000 as const;
-
-class ServerTimeTask {
+export class ServerTimeTask {
   #worker?: Worker;
-
-  #serverOffset?: number;
+  #watchdog?: ReturnType<typeof setTimeout>;
+  #transmitting = false;
+  #pendingOffset?: number;
+  #status: TimeSyncStatus = {
+    phase: "device",
+    appliedOffset: 0,
+    hasNetworkTime: false,
+  };
 
   constructor() {
-    this.#worker = new Worker(
-      new URL("@shared/servertimeworker.ts", import.meta.url),
-      { type: "module" },
+    EventBus.subscribe(
+      this,
+      TimeSignalStateChangeEvent,
+      this.#handleTransmission,
     );
-    this.#worker.addEventListener("message", this.#handleWorkerMessage);
-    this.#worker.postMessage({
-      timeout: kServerTimeTimeout,
-      precision: kServerTimePrecision,
-    });
   }
 
-  #handleWorkerMessage = (event: MessageEvent) => {
-    const { serverOffset, finished } = event.data as ServerOffsetEstimate;
+  get status(): TimeSyncStatus {
+    return this.#status;
+  }
 
-    if (serverOffset != null) this.#serverOffset = serverOffset;
-    if (!finished) return;
+  #setStatus(phase: TimeSyncStatus["phase"]) {
+    this.#status = { ...this.#status, phase };
+    EventBus.publish(TimeSyncStatusEvent, this.#status);
+  }
 
+  // Cover the interval before the audio worker reports startup.
+  holdCorrections() {
+    this.#transmitting = true;
+  }
+
+  #handleTransmission = (state: string) => {
+    this.#transmitting = state !== "idle";
+    if (!this.#transmitting && this.#pendingOffset != null)
+      this.#apply(this.#pendingOffset);
+  };
+
+  #apply(offset: number) {
+    this.#pendingOffset = undefined;
+    this.#status = {
+      ...this.#status,
+      appliedOffset: offset,
+      hasNetworkTime: true,
+    };
+    // Zero must also undo any old correction after a successful resync.
+    EventBus.publish(ServerOffsetEvent, offset);
+    this.#setStatus("synced");
+  }
+
+  sync() {
+    if (this.#worker != null || this.#pendingOffset != null) return;
+    this.#setStatus("syncing");
+    try {
+      this.#worker = new Worker(
+        new URL("@shared/servertimeworker.ts", import.meta.url),
+        { type: "module" },
+      );
+      this.#worker.addEventListener("message", this.#handleWorkerMessage);
+      this.#worker.addEventListener("error", this.#handleWorkerError);
+      this.#watchdog = setTimeout(
+        () => this.#finish(),
+        kServerTimeTimeout + 2000,
+      );
+      this.#worker.postMessage({
+        timeout: kServerTimeTimeout,
+        precision: kServerTimePrecision,
+        url: AppSettings.get("timeServerUrl"),
+      });
+    } catch {
+      this.#finish();
+    }
+  }
+
+  #handleWorkerMessage = (event: MessageEvent<ServerOffsetEstimate>) => {
+    if (event.currentTarget !== this.#worker || !event.data.finished) return;
+    this.#finish(event.data.serverOffset);
+  };
+
+  #handleWorkerError = (event: Event) => {
+    event.preventDefault();
+    this.#finish();
+  };
+
+  #finish(offset?: number) {
+    this.#stopWorker();
+    if (typeof offset !== "number" || !Number.isFinite(offset)) {
+      this.#setStatus("failed");
+    } else if (this.#transmitting) {
+      this.#pendingOffset = offset;
+      this.#setStatus("pending");
+    } else {
+      this.#apply(offset);
+    }
+    EventBus.publish(ServerTimeReadyEvent);
+  }
+
+  #stopWorker() {
+    clearTimeout(this.#watchdog);
+    this.#worker?.removeEventListener("message", this.#handleWorkerMessage);
+    this.#worker?.removeEventListener("error", this.#handleWorkerError);
     this.#worker?.terminate();
     this.#worker = undefined;
+  }
 
-    if (this.#serverOffset != null) {
-      const absServerOffset = Math.abs(this.#serverOffset);
-      const isAlreadySynced = absServerOffset <= kServerTimePrecision;
-      if (!isAlreadySynced)
-        EventBus.publish(ServerOffsetEvent, this.#serverOffset);
-
-      let message = `Server is ${absServerOffset.toFixed(3)} ms `;
-      message += this.#serverOffset < 0 ? "behind " : "ahead ";
-      message += `(±${kServerTimePrecision} ms), `;
-      message += isAlreadySynced ? "close enough." : "synced.";
-      console.log(message);
-
-      this.#serverOffset = undefined;
-    } else {
-      console.error("Failed to determine server time.");
-    }
-
-    EventBus.publish(ServerTimeReadyEvent);
-  };
+  dispose() {
+    this.#stopWorker();
+    EventBus.unsubscribe(this, TimeSignalStateChangeEvent);
+  }
 }
 
+const task = new ServerTimeTask();
+export const getTimeSyncStatus = () => task.status;
+export const holdTimeCorrections = () => task.holdCorrections();
 export default function serverTimeTask() {
-  /* eslint-disable-next-line no-new */
-  new ServerTimeTask();
+  task.sync();
 }

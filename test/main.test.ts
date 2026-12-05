@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { FakeAppSettings, delay } from "@test/utils";
+import { FakeAppSettings, TestSettings, delay } from "@test/utils";
 
 import EventBus from "@shared/eventbus";
 
@@ -15,6 +15,11 @@ import "@shared/styles.css";
 
 import "@/main";
 import { TimeStationEmulator } from "@/main";
+
+vi.mock("@shared/servertime", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@shared/servertime")>()),
+  default: vi.fn(),
+}));
 
 describe("Main", () => {
   let main: TimeStationEmulator;
@@ -43,6 +48,20 @@ describe("Main", () => {
     await delay();
     expect(FakeAppSettings.get).toHaveBeenCalledWith("sync");
     expect(FakeAppSettings.get).toHaveBeenCalledOnce();
+  });
+
+  it("is usable after audio modules load without waiting for network time", async () => {
+    main.remove();
+    FakeAppSettings.get.mockImplementation((setting) =>
+      setting === "sync" ? true : TestSettings[setting],
+    );
+    main = document.createElement("time-station-emulator");
+    document.body.appendChild(main);
+    FakeAppSettings.get.mockImplementation((setting) => TestSettings[setting]);
+    EventBus.publish(EditDistanceReadyEvent);
+    EventBus.publish(TimeSignalReadyEvent);
+    await main.updateComplete;
+    expect(main.mainState).toBe("normal");
   });
 
   describe("handles SettingsReadyEvent", () => {

@@ -1,6 +1,8 @@
+import { t } from "@shared/i18n";
 import { html } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
+import "@components/timesynccontrol";
 
 import AppSettings, { Station } from "@shared/appsettings";
 import BaseElement, { registerEventHandler } from "@shared/element";
@@ -176,30 +178,47 @@ export class TransmitClock extends BaseElement {
     const amPmHidden = classMap({ hidden: !isH12 });
 
     return html`
-      <div class="indicator">
+      <div class="indicator max-w-[calc(100vw-2rem)]">
         <div class="indicator-item whitespace-normal">
           <info-dropdown
             classes="max-w-[15rem] sm:max-w-[31rem]"
             .content=${html`
               <span class="flex flex-col gap-2">
-                <h4 class="font-bold sm:text-lg">Transmitted Time</h4>
-                <span class="text-wrap text-sm sm:text-base">
-                  The date, time, and time zone
-                  <span class="font-bold">that will be transmitted</span>.
-                </span>
-                <span class="text-wrap text-sm sm:text-base">
-                  This is <span class="font-bold">sometimes</span> a
-                  &ldquo;preview&rdquo; of how a clock (or watch) will display
-                  the time it receives, and may be a useful point of reference
-                  if you need to enter an offset.
-                </span>
-                <span class="text-wrap text-sm sm:text-base">
-                  See
-                  <span class="font-bold">
-                    About &rsaquo; Calculating Offsets
-                  </span>
-                  for more details.
-                </span>
+                <h4 class="font-bold sm:text-lg">
+                  ${t("Transmitted Time", "发送时间")}
+                </h4>
+                <span class="text-wrap text-sm sm:text-base"
+                  >${t(
+                    html`
+                      The date, time, and time zone
+                      <span class="font-bold">that will be transmitted</span>.
+                    `,
+                    "这里显示即将通过信号发送的日期、时间和时区。",
+                  )}</span
+                >
+                <span class="text-wrap text-sm sm:text-base"
+                  >${t(
+                    html`
+                      This is <span class="font-bold">sometimes</span> a
+                      &ldquo;preview&rdquo; of how a clock (or watch) will
+                      display the time it receives, and may be a useful point of
+                      reference if you need to enter an offset.
+                    `,
+                    "部分钟表接收后的显示时间与这里一致；设备自身的时区设置可能另作调整。需要设置时间偏移时，可参考此处显示。",
+                  )}</span
+                >
+                <span class="text-wrap text-sm sm:text-base"
+                  >${t(
+                    html`
+                      See
+                      <span class="font-bold">
+                        About &rsaquo; Calculating Offsets
+                      </span>
+                      for more details.
+                    `,
+                    "详细方法见关于›计算时间偏移。",
+                  )}</span
+                >
               </span>
             `}
             grow
@@ -207,7 +226,7 @@ export class TransmitClock extends BaseElement {
           ></info-dropdown>
         </div>
         <div
-          class="flex min-w-fit max-w-fit flex-col gap-2 px-4 font-semibold sm:gap-4"
+          class="flex min-w-0 max-w-full flex-col gap-2 px-4 font-semibold sm:gap-4"
         >
           <div class="flex items-center gap-2 sm:gap-3">
             <div class="font-mono text-4xl font-black sm:text-8xl">${hh}</div>
@@ -222,7 +241,10 @@ export class TransmitClock extends BaseElement {
 
           <span class="text-2xl sm:text-5xl">${date}</span>
 
-          <span class="text-xl sm:text-3xl">${tz}${offset}</span>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2" data-testid="timezone-sync-row">
+            <span class="shrink-0 text-xl sm:text-3xl" data-testid="timezone-label">${tz}${offset}</span>
+            <time-sync-control class="min-w-0 max-w-full"></time-sync-control>
+          </div>
         </div>
       </div>
     `;

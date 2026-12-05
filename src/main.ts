@@ -1,3 +1,4 @@
+import { t } from "@shared/i18n";
 import { html } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
@@ -14,7 +15,6 @@ import BaseElement, { registerEventHandler } from "@shared/element";
 import {
   EditDistanceReadyEvent,
   ReadyBusyEvent,
-  ServerTimeReadyEvent,
   SettingsReadyEvent,
   TimeSignalReadyEvent,
   ToastEvent,
@@ -26,14 +26,20 @@ import "@shared/styles.css";
 type MainState = "loading" | "normal" | "error";
 
 function registerServiceWorker() {
+  // Only reload when the worker must provide missing isolation headers.
+  // Cloudflare already supplies them, so installation must not interrupt
+  // settings edits or an active time signal.
+  if (!window.crossOriginIsolated) {
+    navigator.serviceWorker.addEventListener(
+      "controllerchange",
+      () => window.location.reload(),
+      { once: true },
+    );
+  }
   navigator.serviceWorker
     .register("/sw.js", { scope: "/", type: "module" })
-    .then((registration) => {
-      if (registration.installing) {
-        registration.installing.addEventListener("statechange", () => {
-          window.location.reload();
-        });
-      }
+    .catch(() => {
+      // Offline caching is optional when the server supplies COI headers.
     });
 }
 
@@ -61,13 +67,19 @@ function checkBrowserSupport() {
   } catch {
     hasWasm = false;
   }
-  if (!hasWasm) return "WebAssembly is not available.";
+  if (!hasWasm)
+    return t("WebAssembly is not available.", "浏览器不支持WebAssembly。");
 
   const hasSecureContext = window.isSecureContext;
-  if (!hasSecureContext) return "Page was not loaded in a secure context.";
+  if (!hasSecureContext)
+    return t(
+      "Page was not loaded in a secure context.",
+      "请使用HTTPS安全连接打开页面。",
+    );
 
   const hasAudioWorklet = typeof AudioWorklet !== "undefined";
-  if (!hasAudioWorklet) return "Audio Worklet is not available.";
+  if (!hasAudioWorklet)
+    return t("Audio Worklet is not available.", "浏览器不支持音频工作线程。");
 
   const hasSharedArrayBuffer = typeof SharedArrayBuffer !== "undefined";
   if (!hasSharedArrayBuffer) {
@@ -79,7 +91,11 @@ function checkBrowserSupport() {
     const hasServiceWorker =
       import.meta.env.MODE === "production" &&
       typeof navigator.serviceWorker !== "undefined";
-    if (!hasServiceWorker) return "SharedArrayBuffer is not available.";
+    if (!hasServiceWorker)
+      return t(
+        "SharedArrayBuffer is not available.",
+        "浏览器无法使用共享内存。",
+      );
   }
 
   return "";
@@ -97,8 +113,6 @@ export class TimeStationEmulator extends BaseElement {
 
   #editDistanceReady = false;
 
-  #serverTimeReady = false;
-
   #settingsReady = true;
 
   #timeSignalReady = false;
@@ -106,12 +120,6 @@ export class TimeStationEmulator extends BaseElement {
   @registerEventHandler(EditDistanceReadyEvent)
   handleEditDistanceReady() {
     this.#editDistanceReady = true;
-    this.#notifyReadyBusy();
-  }
-
-  @registerEventHandler(ServerTimeReadyEvent)
-  handleServerTimeReady() {
-    this.#serverTimeReady = true;
     this.#notifyReadyBusy();
   }
 
@@ -129,8 +137,7 @@ export class TimeStationEmulator extends BaseElement {
 
   #notifyReadyBusy() {
     const wasmReady = this.#editDistanceReady && this.#timeSignalReady;
-    const prereqsReady = wasmReady && this.#serverTimeReady;
-    if (prereqsReady) {
+    if (wasmReady) {
       if (this.mainState === "loading") this.mainState = "normal";
       this.publish(ReadyBusyEvent, this.#settingsReady);
       clearTimeout(this.#timeoutId);
@@ -152,7 +159,7 @@ export class TimeStationEmulator extends BaseElement {
         this.publish(
           ToastEvent,
           "error",
-          `${supportMessage} Your browser is probably unsupported. Sorry!`,
+          `${supportMessage} ${t("Your browser is probably unsupported. Sorry!", "请更换支持所需功能的浏览器。")}`,
         );
         this.mainState = "error";
       }
@@ -169,13 +176,19 @@ export class TimeStationEmulator extends BaseElement {
         this.publish(
           ToastEvent,
           "warning",
-          "Your browser is Mobile Safari, which may not work. Good luck!",
+          t(
+            "Your browser is Mobile Safari, which may not work. Good luck!",
+            "当前为移动版Safari；如无法校时，请尝试其他兼容浏览器。",
+          ),
         );
       } else if (isMobileFirefox) {
         this.publish(
           ToastEvent,
           "warning",
-          "Your browser is Mobile Firefox, which may not work. Good luck!",
+          t(
+            "Your browser is Mobile Firefox, which may not work. Good luck!",
+            "当前为移动版Firefox；如无法校时，请尝试其他兼容浏览器。",
+          ),
         );
       }
     }, kDelayMs);
@@ -186,7 +199,6 @@ export class TimeStationEmulator extends BaseElement {
     if (hasServiceWorker) registerServiceWorker();
 
     if (AppSettings.get("sync")) serverTimeTask();
-    else this.#serverTimeReady = true;
   }
 
   disconnectedCallback() {
@@ -219,9 +231,8 @@ export class TimeStationEmulator extends BaseElement {
         >
           <span
             class="text-center align-text-bottom text-2xl font-semibold min-[480px]:text-3xl sm:text-4xl [@media((min-width:640px)_and_(max-height:600px))]:col-span-3"
+            >${t("Time Station Emulator", "电波钟校时")}</span
           >
-            Time Station Emulator
-          </span>
 
           <transmit-clock
             class="[@media((min-width:640px)_and_(max-height:600px))]:col-span-3"
@@ -244,15 +255,18 @@ export class TimeStationEmulator extends BaseElement {
         <div
           class="${showIfError} m-auto grid h-1/2 min-h-[360px] place-items-center"
         >
-          <span class="text-center text-lg font-bold sm:text-2xl">
-            Browser may be unsupported!
-          </span>
+          <span class="text-center text-lg font-bold sm:text-2xl"
+            >${t(
+              "Browser may be unsupported!",
+              "浏览器可能不支持所需功能！",
+            )}</span
+          >
           <span class="size-36 drop-shadow-aura sm:size-48">
             ${svgIcons.sad}
           </span>
-          <span class="text-center text-lg font-bold sm:text-2xl">
-            Try reloading this page.
-          </span>
+          <span class="text-center text-lg font-bold sm:text-2xl"
+            >${t("Try reloading this page.", "请尝试刷新页面。")}</span
+          >
         </div>
       </div>
 

@@ -27,6 +27,7 @@ const testSettingValues: TestSettingValues[] = [
   ["audible", [true, false], ["!!!", 0.1, "null"]],
   ["noclip", [true, false], ["zzzz", 0, null]],
   ["sync", [true, false], ["aaaaa", 1, undefined]],
+  ["timeServerUrl", ["", "https://clock.example/time?region=cn&v=1"], ["http://clock.example", "ntp://clock.example", "not a URL", "https://user:pass@clock.example", "https://clock.example/#fragment", 42]],
   ["dark", [true, false], ["", -1, "undefined"]],
   ["nanny", [true, false], ["fff", Infinity, BigInt(0)]],
   ["advisory", [true, false], ["...", -0.1, "Infinity"]],

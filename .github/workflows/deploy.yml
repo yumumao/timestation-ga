@@ -1,10 +1,18 @@
-name: Deploy Time Station Emulator
+name: Build and deploy Time Station Emulator
 
 on:
   push:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy to Cloudflare Pages after checks pass
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
 
 jobs:
   deploy:
@@ -28,23 +36,18 @@ jobs:
         run: npm ci
 
       - name: Setup Playwright browsers
-        run: npx playwright install --with-deps
+        run: npx playwright install --with-deps chromium
 
       - name: Build
         run: npm run build # Also builds WebAssembly modules.
 
       - name: Run Tests
-        run: npm run test
-
-      - name: Upload coverage reports to Codecov
-        uses: codecov/codecov-action@v4
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          slug: kangtastic/timestation
+        run: npx vitest run --fileParallelism=false
 
       - name: Deploy on Cloudflare Pages
+        if: github.event_name == 'workflow_dispatch' && inputs.deploy
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=timestation
+          command: pages deploy dist --project-name=timestation-ga --branch=main

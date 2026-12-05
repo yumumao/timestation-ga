@@ -15,8 +15,10 @@ export const TestSettings = {
   audible: false,
   noclip: false,
   sync: false,
+  timeServerUrl: "",
   dark: false,
   nanny: false,
+  advisory: false,
 } as const;
 
 export const FakeAppSettings = {

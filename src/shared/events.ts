@@ -4,6 +4,7 @@ export const LocaleSettingsEvent = "LocaleSettings" as const;
 export const MenuListSelectEvent = "MenuListSelect" as const;
 export const ReadyBusyEvent = "ReadyBusy" as const;
 export const ServerTimeReadyEvent = "ServerTimeReady" as const;
+export const TimeSyncStatusEvent = "TimeSyncStatus" as const;
 export const ServerOffsetEvent = "ServerOffset" as const;
 export const SettingsEvent = "Settings" as const;
 export const SettingsReadyEvent = "SettingsReady" as const;

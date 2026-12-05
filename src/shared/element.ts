@@ -1,3 +1,4 @@
+import { LanguageController } from "@shared/i18n";
 /* eslint-disable max-classes-per-file */
 
 import { LitElement } from "lit";
@@ -65,7 +66,13 @@ function registerEventHandler<This, Args extends any[], Return>(topic: string) {
   };
 }
 
-const BaseElement = EventBusMixIn(LightDomMixIn(LitElement));
+class BaseElement extends EventBusMixIn(LightDomMixIn(LitElement)) {
+  constructor() {
+    super();
+    // eslint-disable-next-line no-new
+    new LanguageController(this);
+  }
+}
 
 const stringArrayConverter = {
   fromAttribute: (value: string | null) =>

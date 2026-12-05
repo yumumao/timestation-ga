@@ -1,3 +1,4 @@
+import { t, getLanguage, setLanguage } from "@shared/i18n";
 import { html } from "lit";
 import { customElement, query, state } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
@@ -81,7 +82,7 @@ export class NavBar extends BaseElement {
     });
 
     return html`
-      <div class="navbar sm:min-h-20">
+      <div class="navbar relative z-10 sm:min-h-20">
         <div class="navbar-start">
           <div class="dropdown">
             <div
@@ -101,19 +102,23 @@ export class NavBar extends BaseElement {
               class="menu dropdown-content z-[1] rounded-box bg-base-100 p-2 font-medium drop-shadow sm:text-lg"
             >
               <li>
-                <a class="px-2" @click=${this.#clickAbout}>
+                <a class="px-2" data-action="about" @click=${this.#clickAbout}>
                   <span class="flex items-center sm:py-1">
                     <span class="size-6 sm:size-8">${svgIcons.help}</span>
-                    <span class="mx-2">About</span>
+                    <span class="mx-2">${t("About", "关于")}</span>
                   </span>
                 </a>
               </li>
 
               <li>
-                <a class="${disabled} px-2" @click=${this.#clickSettings}>
+                <a
+                  class="${disabled} px-2"
+                  data-action="settings"
+                  @click=${this.#clickSettings}
+                >
                   <span class="flex items-center sm:py-1">
                     <span class="size-6 sm:size-8">${svgIcons.settings}</span>
-                    <span class="mx-2">Settings</span>
+                    <span class="mx-2">${t("Settings", "设置")}</span>
                   </span>
                 </a>
               </li>
@@ -121,7 +126,7 @@ export class NavBar extends BaseElement {
               <li>
                 <a
                   class="px-2"
-                  href="https://github.com/kangtastic/timestation"
+                  href="https://github.com/yumumao/timestation-ga"
                   target="_blank"
                   @click=${this.#clickGitHub}
                 >
@@ -136,7 +141,17 @@ export class NavBar extends BaseElement {
           </div>
         </div>
 
-        <div class="navbar-end">
+        <div class="navbar-end gap-2">
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm sm:btn-md"
+            data-testid="language-switch"
+            aria-label=${t("Switch to Chinese", "切换为英文")}
+            @click=${() =>
+              setLanguage(getLanguage() === "zh-CN" ? "en" : "zh-CN")}
+          >
+            ${getLanguage() === "zh-CN" ? "English" : "中文"}
+          </button>
           <dark-toggle class="inline-flex pr-2 drop-shadow-aura"></dark-toggle>
         </div>
       </div>

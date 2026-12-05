@@ -1,8 +1,9 @@
 /* eslint-disable no-restricted-globals */
 /* eslint-disable no-await-in-loop */
 
-import { ServerOffsetEstimate, ServerTimeParams } from "@shared/servertime";
+import type { ServerOffsetEstimate, ServerTimeParams } from "@shared/servertime";
 import monotonicTime from "@shared/time";
+import { timeRequestUrl } from "@shared/timesource";
 
 type ServerTimeResponse = {
   serverSec: number;
@@ -23,6 +24,8 @@ class ServerTimeWorker {
 
   #precision: number;
 
+  #url: string;
+
   #serverHighMs = 1000;
 
   #serverLowMs = 0;
@@ -37,24 +40,31 @@ class ServerTimeWorker {
 
   #latency = -1;
 
-  constructor(timeout: number, precision: number) {
+  constructor(timeout: number, precision: number, url = "") {
     this.#absTimeout = monotonicTime() + timeout;
     this.#precision = precision;
+    this.#url = url;
   }
 
   async #fetchServerTime(): Promise<ServerTimeResponse | undefined> {
     try {
       /* This just needs to be good enough to (maybe) defeat caching. */
-      const randomUrl = `serverTime.${Math.random().toString(36).slice(2)}`;
+      const requestUrl = timeRequestUrl(this.#url);
 
       const now = monotonicTime();
       const timeoutMs = Math.max(this.#absTimeout - now, 1);
       const signal = AbortSignal.timeout(timeoutMs);
-      const response = await fetch(randomUrl, { method: "HEAD", signal });
+      const response = await fetch(requestUrl, {
+        method: "HEAD", signal, cache: "no-store",
+        credentials: "omit", referrerPolicy: "no-referrer",
+      });
       const later = monotonicTime();
 
-      const dateHeader = response.headers.get("Date")!;
+      const dateHeader = response.headers.get("Date");
+      if (!response.ok || !dateHeader || Number(response.headers.get("Age")) > 0)
+        return undefined;
       const parsedDate = new Date(dateHeader).getTime();
+      if (!Number.isFinite(parsedDate)) return undefined;
       const serverSec = Math.trunc(parsedDate / 1000);
       const duration = later - now;
       const localTime = now + duration / 2;
@@ -121,8 +131,8 @@ class ServerTimeWorker {
 }
 
 async function handleMessage(event: MessageEvent) {
-  const { timeout, precision } = event.data as ServerTimeParams;
-  const serverTimeWorker = new ServerTimeWorker(timeout, precision);
+  const { timeout, precision, url } = event.data as ServerTimeParams;
+  const serverTimeWorker = new ServerTimeWorker(timeout, precision, url);
 
   for (;;) {
     await serverTimeWorker.refineEstimate();

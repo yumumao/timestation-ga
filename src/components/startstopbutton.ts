@@ -1,3 +1,4 @@
+import { t } from "@shared/i18n";
 import { html } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
@@ -16,12 +17,13 @@ import {
 } from "@shared/events";
 import { svgIcons } from "@shared/icons";
 import RadioTimeSignal from "@shared/radiotimesignal";
+import { holdTimeCorrections } from "@shared/servertime";
 
 const kStartStopButtonText = {
-  stopped: "Start",
-  starting: "Stop",
-  started: "Stop",
-  stopping: "Stopping",
+  stopped: ["Start", "开始"],
+  starting: ["Stop", "停止"],
+  started: ["Stop", "停止"],
+  stopping: ["Stopping", "正在停止"],
 } as const;
 
 type StartStopButtonState = keyof typeof kStartStopButtonText;
@@ -102,6 +104,7 @@ export class StartStopButton extends BaseElement {
   }
 
   #startRadioTimeSignal() {
+    holdTimeCorrections();
     RadioTimeSignal.start({
       stationIndex: knownStations.indexOf(AppSettings.get("station")),
       jjyKhzIndex: knownJjyKhz.indexOf(AppSettings.get("jjyKhz")),
@@ -150,9 +153,10 @@ export class StartStopButton extends BaseElement {
       "btn-disabled": !this.ready || this.#state === "stopping",
     });
 
-    let buttonText = "loading";
+    let buttonText = t("loading", "加载中");
     if (this.ready) {
-      const stateText = kStartStopButtonText[this.#state];
+      const [english, chinese] = kStartStopButtonText[this.#state];
+      const stateText = t(english, chinese);
       const station =
         this.station === "JJY" ?
           `${this.station}${AppSettings.get("jjyKhz")}`
@@ -177,7 +181,9 @@ export class StartStopButton extends BaseElement {
           class="modal-box flex max-h-[calc(100dvh-2rem)] w-[90%] max-w-[calc(100dvw-2rem)] flex-col gap-4"
         >
           <form class="flex items-center" method="dialog">
-            <h3 class="grow text-xl font-bold sm:text-2xl">Safety Warning</h3>
+            <h3 class="grow text-xl font-bold sm:text-2xl">
+              ${t("Safety Warning", "听力保护提示")}
+            </h3>
 
             <!-- Invisible dummy button takes autofocus when modal is opened -->
             <button></button>
@@ -193,30 +199,53 @@ export class StartStopButton extends BaseElement {
           >
             <span class="size-6 sm:size-8">${svgIcons.warning}</span>
             <span class="flex min-w-0 flex-col gap-2">
-              <p>
-                <span class="font-bold">
-                  DO NOT PLACE YOUR EARS NEAR THE SPEAKER TO DETERMINE VOLUME.
-                </span>
+              <p class="font-semibold">
+                ${t(
+                  html`
+                    <span class="font-bold">
+                      DO NOT PLACE YOUR EARS NEAR THE SPEAKER TO DETERMINE
+                      VOLUME.
+                    </span>
+                  `,
+                  "不要把耳朵贴近扬声器来判断音量。",
+                )}
               </p>
-              <p>Use a visual volume indicator instead.</p>
               <p>
-                The waveform that will be generated when you close this dialog
-                has full dynamic range, but is pitched high enough to be
-                difficult to perceive.
+                ${t(
+                  html`Use a visual volume indicator instead.`,
+                  "请看设备屏幕上的音量指示。",
+                )}
               </p>
               <p>
-                <span class="font-bold">
-                  Even if you &ldquo;can&rsquo;t hear anything&rdquo;,
-                </span>
-                many common devices are capable of playing it back loud enough
-                to potentially cause
-                <span class="font-bold">permanent hearing damage!</span>
+                ${t(
+                  html`
+                    The waveform that will be generated when you close this
+                    dialog has full dynamic range, but is pitched high enough to
+                    be difficult to perceive.
+                  `,
+                  "关闭此提示后将开始生成波形。波形具有较大动态范围，频率很高，人耳可能难以察觉。",
+                )}
+              </p>
+              <p class="font-semibold">
+                ${t(
+                  html`
+                    <span class="font-bold">
+                      Even if you &ldquo;can&rsquo;t hear anything&rdquo;,
+                    </span>
+                    many common devices are capable of playing it back loud
+                    enough to potentially cause
+                    <span class="font-bold">permanent hearing damage!</span>
+                  `,
+                  "即使听不到声音，设备发出的高强度声波也可能造成永久性听力损伤！",
+                )}
               </p>
             </span>
           </div>
 
           <span class="flex">
-            <span class="grow font-semibold">Show this warning next time</span>
+            <span class="grow font-semibold"
+              >${t("Show this warning next time", "下次仍显示此警告")}</span
+            >
             <input
               ${ref(this.#warningCheckboxRef)}
               class="checkbox"
@@ -237,7 +266,9 @@ export class StartStopButton extends BaseElement {
           class="modal-box flex max-h-[calc(100dvh-2rem)] w-[90%] max-w-[calc(100dvw-2rem)] flex-col gap-4"
         >
           <form class="flex items-center" method="dialog">
-            <h3 class="grow text-xl font-bold sm:text-2xl">Notice</h3>
+            <h3 class="grow text-xl font-bold sm:text-2xl">
+              ${t("Notice", "提示")}
+            </h3>
 
             <!-- Invisible dummy button takes autofocus when modal is opened -->
             <button></button>
@@ -250,34 +281,66 @@ export class StartStopButton extends BaseElement {
           <div class="alert grid-flow-col items-start text-start" role="alert">
             <span class="size-6 sm:size-8">${svgIcons.info}</span>
             <span class="flex min-w-0 flex-col gap-2">
-              <p>
-                <span class="font-bold">
-                  Emulated time signal will be audible.
-                </span>
+              <p class="font-semibold">
+                ${t(
+                  html`
+                    <span class="font-bold">
+                      Emulated time signal will be audible.
+                    </span>
+                  `,
+                  "当前已开启可听声音模式。",
+                )}
+              </p>
+              <p class="font-semibold">
+                ${t(
+                  html`
+                    The loud sound you will hear when you close this dialog is
+                    the emulated radio time signal that
+                    <span class="font-semibold"
+                      >${t("Time Station Emulator", "电波钟校时")}</span
+                    >
+                    would normally transmit, pitch-shifted down to be easily
+                    audible.
+                  `,
+                  "关闭此提示后，你会听到模拟授时信号降调后的声音。这种声音仅用于试听。",
+                )}
               </p>
               <p>
-                The loud sound you will hear when you close this dialog is the
-                emulated radio time signal that
-                <span class="font-semibold">Time Station Emulator</span>
-                would normally transmit, pitch-shifted down to be easily
-                audible.
+                ${t(
+                  html`
+                    It may be mildly entertaining, but it will not set any
+                    clocks.
+                  `,
+                  "此模式无法给钟表校时。",
+                )}
               </p>
-              <p>
-                It may be mildly entertaining, but it will not set any clocks.
-              </p>
-              <p>
-                Turn the <span class="font-semibold">Audible</span> setting off
-                in
-                <span class="font-semibold">Settings &rsaquo; Advanced</span> if
-                you want
-                <span class="font-semibold">Time Station Emulator</span> to be
-                able to set clocks again.
+              <p class="font-semibold">
+                ${t(
+                  html`
+                    Turn the
+                    <span class="font-semibold"
+                      >${t("Audible", "可听声音")}</span
+                    >
+                    setting off in
+                    <span class="font-semibold"
+                      >Settings &rsaquo; Advanced</span
+                    >
+                    if you want
+                    <span class="font-semibold"
+                      >${t("Time Station Emulator", "电波钟校时")}</span
+                    >
+                    to be able to set clocks again.
+                  `,
+                  "若要给钟表校时，请到设置›高级选项中关闭可听声音。",
+                )}
               </p>
             </span>
           </div>
 
           <span class="flex">
-            <span class="grow font-semibold">Show this notice next time</span>
+            <span class="grow font-semibold"
+              >${t("Show this notice next time", "下次仍显示此提示")}</span
+            >
             <input
               ${ref(this.#advisoryCheckboxRef)}
               class="checkbox"
